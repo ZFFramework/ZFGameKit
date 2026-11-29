@@ -1251,6 +1251,11 @@ public:
      *   called only once after current simulation step
      */
     virtual void UIUpdate(ZF_IN P2World *world) zfpurevirtual;
+    /**
+     * @brief called after each simulation step
+     */
+    virtual void P2Update(ZF_IN P2World *world) {
+    }
 };
 
 zfclassFwd _ZFP_P2WorldPrivate;
@@ -1426,6 +1431,10 @@ public:
     ZFMETHOD_DECLARE_0(zfbool, p2_started)
     /** @brief see #P2World */
     ZFMETHOD_DECLARE_0(void, p2_manualUpdate)
+    /** @brief how much frames since #p2_start */
+    ZFMETHOD_DECLARE_0(zfindex, p2_frame)
+    /** @brief reset #p2_frame to 0 */
+    ZFMETHOD_DECLARE_0(void, p2_frameReset)
 
 public:
     /** @brief see #P2World, must not manually modify */
@@ -1525,8 +1534,8 @@ public:
     ZFMETHOD_DECLARE_4(zfauto, p2_overlapTest
             , ZFMP_IN(const ZFUIRect &, rect)
             , ZFMP_IN(const ZFListener &, callback)
-            , ZFMP_IN_OPT(zfflags, filterMask, P2CategoryMaskAll())
-            , ZFMP_IN_OPT(zfflags, filterCategory, P2CategoryMaskAll())
+            , ZFMP_IN_OPT(zfflags, categoryMask, P2CategoryMaskAll())
+            , ZFMP_IN_OPT(zfflags, category, P2CategoryMaskAll())
             )
     /**
      * @brief see #P2World
@@ -1542,8 +1551,8 @@ public:
             , ZFMP_IN(const ZFUIPoint &, src)
             , ZFMP_IN(const ZFUIPoint &, direction)
             , ZFMP_IN(const ZFListener &, callback)
-            , ZFMP_IN_OPT(zfflags, filterMask, P2CategoryMaskAll())
-            , ZFMP_IN_OPT(zfflags, filterCategory, P2CategoryMaskAll())
+            , ZFMP_IN_OPT(zfflags, categoryMask, P2CategoryMaskAll())
+            , ZFMP_IN_OPT(zfflags, category, P2CategoryMaskAll())
             )
 
 public:

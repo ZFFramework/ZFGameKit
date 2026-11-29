@@ -72,49 +72,58 @@ public:
             }
         }
 
+        if(this->screenTileUpdateMode != ScreenTileUpdateBySpeed) {
+            ZFArray *screenTileBg = worldView->screenTileBgList();
+            ZFArray *screenTileFg = worldView->screenTileFgList();
+            if(!screenTileBg->isEmpty() || !screenTileFg->isEmpty()) {
+                switch(this->screenTileUpdateMode) {
+                    case ScreenTileUpdateByUI: {
+                        ZFUIPoint offset;
+                        offset.x = world->p2_UIOffset().x * world->p2_UIScale();
+                        offset.y = 0 - world->p2_UIOffset().y * world->p2_UIScale();
+                        for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
+                            P2ScreenTileView *v = screenTileBg->get(i);
+                            v->tileOffset(offset);
+                        }
+                        for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
+                            P2ScreenTileView *v = screenTileFg->get(i);
+                            v->tileOffset(offset);
+                        }
+                        break;
+                    }
+                    case ScreenTileUpdateByOffset: {
+                        for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
+                            P2ScreenTileView *v = screenTileBg->get(i);
+                            v->tileOffset(this->screenTileUpdateParam);
+                        }
+                        for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
+                            P2ScreenTileView *v = screenTileFg->get(i);
+                            v->tileOffset(this->screenTileUpdateParam);
+                        }
+                        break;
+                    }
+                    default:
+                        ZFCoreCriticalShouldNotGoHere();
+                        break;
+                }
+            }
+        }
+    }
+    zfoverride
+    virtual void P2Update(ZF_IN P2World *world) {
+        if(this->screenTileUpdateMode != ScreenTileUpdateBySpeed) {
+            return;
+        }
+
         ZFArray *screenTileBg = worldView->screenTileBgList();
         ZFArray *screenTileFg = worldView->screenTileFgList();
-        if(!screenTileBg->isEmpty() || !screenTileFg->isEmpty()) {
-            switch(this->screenTileUpdateMode) {
-                case ScreenTileUpdateByUI: {
-                    ZFUIPoint offset;
-                    offset.x = world->p2_UIOffset().x * world->p2_UIScale();
-                    offset.y = 0 - world->p2_UIOffset().y * world->p2_UIScale();
-                    for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileBg->get(i);
-                        v->tileOffset(offset);
-                    }
-                    for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileFg->get(i);
-                        v->tileOffset(offset);
-                    }
-                    break;
-                }
-                case ScreenTileUpdateBySpeed:
-                    for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileBg->get(i);
-                        v->tileOffsetStep(this->screenTileUpdateParam.x, this->screenTileUpdateParam.y);
-                    }
-                    for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileFg->get(i);
-                        v->tileOffsetStep(this->screenTileUpdateParam.x, this->screenTileUpdateParam.y);
-                    }
-                    break;
-                case ScreenTileUpdateByOffset: {
-                    for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileBg->get(i);
-                        v->tileOffset(this->screenTileUpdateParam);
-                    }
-                    for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
-                        P2ScreenTileView *v = screenTileFg->get(i);
-                        v->tileOffset(this->screenTileUpdateParam);
-                    }
-                    break;
-                }
-                default:
-                    ZFCoreCriticalShouldNotGoHere();
-                    break;
-            }
+        for(zfindex i = screenTileBg->count() - 1; i != zfindexMax(); --i) {
+            P2ScreenTileView *v = screenTileBg->get(i);
+            v->tileOffsetStep(this->screenTileUpdateParam.x, this->screenTileUpdateParam.y);
+        }
+        for(zfindex i = screenTileFg->count() - 1; i != zfindexMax(); --i) {
+            P2ScreenTileView *v = screenTileFg->get(i);
+            v->tileOffsetStep(this->screenTileUpdateParam.x, this->screenTileUpdateParam.y);
         }
     }
 private:
@@ -204,7 +213,10 @@ ZFMETHOD_DEFINE_0(P2WorldView, void, screenTileFgRemoveAll) {
 
 // ============================================================
 ZFMETHOD_DEFINE_0(P2WorldView, void, screenTileUpdateByUI) {
-    d->screenTileUpdateMode = _ZFP_P2WorldViewPrivate::ScreenTileUpdateByUI;
+    if(d->screenTileUpdateMode != _ZFP_P2WorldViewPrivate::ScreenTileUpdateByUI) {
+        d->screenTileUpdateMode = _ZFP_P2WorldViewPrivate::ScreenTileUpdateByUI;
+        zfcast(P2World *, this)->p2_UIUpdateRequest();
+    }
 }
 ZFMETHOD_DEFINE_0(P2WorldView, zfbool, screenTileIsUpdateByUI) {
     return d->screenTileUpdateMode == _ZFP_P2WorldViewPrivate::ScreenTileUpdateByUI;
@@ -231,8 +243,13 @@ ZFMETHOD_DEFINE_0(P2WorldView, zfbool, screenTileIsUpdateBySpeed) {
 ZFMETHOD_DEFINE_1(P2WorldView, void, screenTileOffset
         , ZFMP_IN(const ZFUIPoint &, v)
         ) {
-    d->screenTileUpdateMode = _ZFP_P2WorldViewPrivate::ScreenTileUpdateByOffset;
-    d->screenTileUpdateParam = v;
+    if(d->screenTileUpdateMode != _ZFP_P2WorldViewPrivate::ScreenTileUpdateByOffset
+            || d->screenTileUpdateParam != v
+            ) {
+        d->screenTileUpdateMode = _ZFP_P2WorldViewPrivate::ScreenTileUpdateByOffset;
+        d->screenTileUpdateParam = v;
+        zfcast(P2World *, this)->p2_UIUpdateRequest();
+    }
 }
 ZFMETHOD_DEFINE_0(P2WorldView, ZFUIPoint, screenTileOffset) {
     if(d->screenTileUpdateMode == _ZFP_P2WorldViewPrivate::ScreenTileUpdateByOffset) {

@@ -318,6 +318,7 @@ public:
 zfclassNotPOD _ZFP_P2WorldPrivate {
 public:
     b2WorldId implWorldId;
+    zfindex implFrame;
     ZFListener implTimer;
     zfimplhashmap<P2Body *, zfbool> pendingBody; // bodies needs to create or update mass or update shape scale
     zfimplhashmap<P2Joint *, zfbool> pendingJoint; // joints needs to create or update body
@@ -362,6 +363,7 @@ public:
 public:
     _ZFP_P2WorldPrivate(void)
     : implWorldId(b2_nullWorldId)
+    , implFrame()
     , implTimer()
     , pendingBody()
     , pendingJoint()
@@ -3064,6 +3066,12 @@ ZFMETHOD_DEFINE_0(P2World, void, p2_manualUpdate) {
     }
     _ZFP_P2WorldImplUpdate(this);
 }
+ZFMETHOD_DEFINE_0(P2World, zfindex, p2_frame) {
+    return _ZFP_P2World_d->implFrame;
+}
+ZFMETHOD_DEFINE_0(P2World, void, p2_frameReset) {
+    _ZFP_P2World_d->implFrame = 0;
+}
 
 ZFMETHOD_DEFINE_1(P2World, void, p2_body
         , ZFMP_IN(P2Body *, v)
@@ -3325,15 +3333,15 @@ static bool _ZFP_P2World_overlapTestCb(b2ShapeId shapeId, void *context) {
 ZFMETHOD_DEFINE_4(P2World, zfauto, p2_overlapTest
         , ZFMP_IN(const ZFUIRect &, rect)
         , ZFMP_IN(const ZFListener &, callback)
-        , ZFMP_IN_OPT(zfflags, filterMask, P2CategoryMaskAll())
-        , ZFMP_IN_OPT(zfflags, filterCategory, P2CategoryMaskAll())
+        , ZFMP_IN_OPT(zfflags, categoryMask, P2CategoryMaskAll())
+        , ZFMP_IN_OPT(zfflags, category, P2CategoryMaskAll())
         ) {
     _ZFP_P2World_overlapTestContext context;
     context.callback = callback;
     context.zfargs.sender(this);
     b2QueryFilter implFilter;
-    implFilter.maskBits = (uint64_t)filterMask;
-    implFilter.categoryBits = (uint64_t)filterCategory;
+    implFilter.maskBits = (uint64_t)categoryMask;
+    implFilter.categoryBits = (uint64_t)category;
     b2World_OverlapAABB(
             _ZFP_P2World_d->implWorldId
             , b2Pos_zero
@@ -3359,15 +3367,15 @@ ZFMETHOD_DEFINE_5(P2World, zfauto, p2_rayTest
         , ZFMP_IN(const ZFUIPoint &, src)
         , ZFMP_IN(const ZFUIPoint &, direction)
         , ZFMP_IN(const ZFListener &, callback)
-        , ZFMP_IN_OPT(zfflags, filterMask, P2CategoryMaskAll())
-        , ZFMP_IN_OPT(zfflags, filterCategory, P2CategoryMaskAll())
+        , ZFMP_IN_OPT(zfflags, categoryMask, P2CategoryMaskAll())
+        , ZFMP_IN_OPT(zfflags, category, P2CategoryMaskAll())
         ) {
     _ZFP_P2World_overlapTestContext context;
     context.callback = callback;
     context.zfargs.sender(this);
     b2QueryFilter implFilter;
-    implFilter.maskBits = (uint64_t)filterMask;
-    implFilter.categoryBits = (uint64_t)filterCategory;
+    implFilter.maskBits = (uint64_t)categoryMask;
+    implFilter.categoryBits = (uint64_t)category;
     b2World_CastRay(
             _ZFP_P2World_d->implWorldId
             , b2Vec2FromZF(src)
@@ -4246,11 +4254,14 @@ static void _ZFP_P2WorldImplUpdate(ZF_IN P2World *world) {
         }
         ZFBitUnset(world->_ZFP_P2World_d->stateFlag, _ZFP_P2WorldPrivate::stateFlag_UIChangedMask);
     }
+    world->p2impl->P2Update(world);
     if(ZFBitTest(world->_ZFP_P2World_d->stateFlag, _ZFP_P2WorldPrivate::stateFlag_E_P2UpdatePost)
             || ZFBitTest(_ZFP_P2World_stateFlag, _ZFP_P2WorldPrivate::stateFlag_E_P2UpdatePost)
             ) {
         world->observerNotify(P2World::E_P2UpdatePost());
     }
+
+    ++(world->_ZFP_P2World_d->implFrame);
 }
 
 ZF_NAMESPACE_GLOBAL_END
