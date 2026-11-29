@@ -179,7 +179,7 @@ ZFMETHOD_FUNC_DEFINE_3(void, P2GamePadRemap
         _ZFP_P2GamePad::pads()[padIndex].remapMap.remove(from);
     }
     else {
-        _ZFP_P2GamePad::pads()[padIndex].remapMap.access(from) = to;
+        _ZFP_P2GamePad::pads()[padIndex].remapMap[from] = to;
     }
 }
 ZFMETHOD_FUNC_DEFINE_3(void, P2GamePadRemap
@@ -202,7 +202,7 @@ ZFMETHOD_FUNC_DEFINE_3(void, P2GamePadRemap
         }
     }
     else {
-        m.access(from).access(padIndex) = to;
+        m[from][padIndex] = to;
     }
     _ZFP_P2GamePad::remapKeyObserverUpdate();
 }
