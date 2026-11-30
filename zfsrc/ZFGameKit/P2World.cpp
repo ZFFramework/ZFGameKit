@@ -1717,6 +1717,31 @@ ZFPROPERTY_ON_UPDATE_DEFINE(P2JointMotor, zffloat, p2_angularDamping) {
     }
 }
 
+ZFPROPERTY_ON_UPDATE_DEFINE(P2JointMotor, ZFUIPoint, p2_distanceVelocity) {
+    if(B2_IS_NON_NULL(_ZFP_P2Joint_d->implJointId)) {
+        zffloat jointScale = _ZFP_P2JointPrivate::jointScale(this);
+        b2MotorJoint_SetLinearVelocity(_ZFP_P2Joint_d->implJointId, b2Vec2FromZF(ZFUIPointApplyScale(propertyValue, jointScale)));
+    }
+}
+ZFPROPERTY_ON_UPDATE_DEFINE(P2JointMotor, zffloat, p2_angularVelocity) {
+    if(B2_IS_NON_NULL(_ZFP_P2Joint_d->implJointId)) {
+        zffloat jointScale = _ZFP_P2JointPrivate::jointScale(this);
+        b2MotorJoint_SetAngularVelocity(_ZFP_P2Joint_d->implJointId, propertyValue * jointScale);
+    }
+}
+ZFPROPERTY_ON_UPDATE_DEFINE(P2JointMotor, zffloat, p2_distanceVelocityForce) {
+    if(B2_IS_NON_NULL(_ZFP_P2Joint_d->implJointId)) {
+        zffloat jointScale = _ZFP_P2JointPrivate::jointScale(this);
+        b2MotorJoint_SetMaxVelocityForce(_ZFP_P2Joint_d->implJointId, propertyValue * jointScale * jointScale);
+    }
+}
+ZFPROPERTY_ON_UPDATE_DEFINE(P2JointMotor, zffloat, p2_angularVelocityTorque) {
+    if(B2_IS_NON_NULL(_ZFP_P2Joint_d->implJointId)) {
+        zffloat jointScale = _ZFP_P2JointPrivate::jointScale(this);
+        b2MotorJoint_SetMaxVelocityTorque(_ZFP_P2Joint_d->implJointId, propertyValue * jointScale * jointScale);
+    }
+}
+
 void P2JointMotor::p2impl_jointCreate(ZF_IN P2Body *ownerBody0, ZF_IN P2Body *ownerBody1) {
     zfsuper::p2impl_jointCreate(ownerBody0, ownerBody1);
     b2MotorJointDef implJointDef = b2DefaultMotorJointDef();
@@ -1729,6 +1754,12 @@ void P2JointMotor::p2impl_jointCreate(ZF_IN P2Body *ownerBody0, ZF_IN P2Body *ow
     implJointDef.angularDampingRatio = this->p2_angularDamping();
     implJointDef.maxSpringForce = this->p2_motorForce() * jointScale * jointScale;
     implJointDef.maxSpringTorque = this->p2_motorTorque() * jointScale * jointScale;
+
+    implJointDef.linearVelocity = b2Vec2FromZF(ZFUIPointApplyScale(this->p2_distanceVelocity(), jointScale));
+    implJointDef.angularVelocity = this->p2_angularVelocity() * jointScale;
+    implJointDef.maxVelocityForce = this->p2_distanceVelocityForce() * jointScale * jointScale;
+    implJointDef.maxVelocityTorque = this->p2_angularVelocityTorque() * jointScale * jointScale;
+
     _ZFP_P2Joint_d->implJointId = b2CreateMotorJoint(
             b2Body_GetWorld(ownerBody0->_ZFP_P2Body_d->implBodyId)
             , &implJointDef

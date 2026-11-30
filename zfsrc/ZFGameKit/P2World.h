@@ -486,6 +486,21 @@ public:
     ZFPROPERTY_ASSIGN(zffloat, p2_angularDamping, P2JointDampingDefault())
     ZFPROPERTY_ON_UPDATE_DECLARE(zffloat, p2_angularDamping)
 
+public:
+    /** @brief relative velocity from body1 to body0 */
+    ZFPROPERTY_ASSIGN(ZFUIPoint, p2_distanceVelocity)
+    ZFPROPERTY_ON_UPDATE_DECLARE(ZFUIPoint, p2_distanceVelocity)
+    /** @brief relative velocity from body1 to body0 */
+    ZFPROPERTY_ASSIGN(zffloat, p2_angularVelocity)
+    ZFPROPERTY_ON_UPDATE_DECLARE(zffloat, p2_angularVelocity)
+
+    /** @brief max force to apply to modifying #p2_distanceVelocity */
+    ZFPROPERTY_ASSIGN(zffloat, p2_distanceVelocityForce, P2JointForceDefault())
+    ZFPROPERTY_ON_UPDATE_DECLARE(zffloat, p2_distanceVelocityForce)
+    /** @brief max force to apply to position */
+    ZFPROPERTY_ASSIGN(zffloat, p2_angularVelocityTorque, P2JointTorqueDefault())
+    ZFPROPERTY_ON_UPDATE_DECLARE(zffloat, p2_angularVelocityTorque)
+
 protected:
     zfoverride
     virtual void p2impl_jointCreate(ZF_IN P2Body *ownerBody0, ZF_IN P2Body *ownerBody1);
