@@ -6,6 +6,9 @@ ZF_NAMESPACE_GLOBAL_BEGIN
 
 ZFMETHOD_FUNC_USER_REGISTER_FOR_FUNC_0(zffloat, P2_MAX)
 
+ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryMaskAll, P2CategoryMaskAll())
+ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryDefault, P2CategoryDefault())
+
 ZF_STATIC_REGISTER_INIT(P2EnvSetup) {
     b2SetAssertCallback(b2fn_assert);
 }
@@ -87,10 +90,6 @@ static b2AABB b2AABBFromZF(ZF_IN const ZFUIRect &v) {
     ret.upperBound.y = v.y + v.height;
     return ret;
 }
-
-// ============================================================
-ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryMaskAll, P2CategoryMaskAll())
-ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryDefault, P2CategoryDefault())
 
 // ============================================================
 static void _ZFP_P2ShapeAttach(ZF_IN P2Body *owner, ZF_IN P2Shape *shape);
@@ -1849,135 +1848,6 @@ ZFMETHOD_USER_REGISTER_FOR_WRAPPER_VAR(v_P2BodyTransform, ZFUIPoint, p2_position
 ZFMETHOD_USER_REGISTER_FOR_WRAPPER_VAR(v_P2BodyTransform, zffloat, p2_rotation)
 ZFMETHOD_USER_REGISTER_FOR_WRAPPER_VAR(v_P2BodyTransform, zffloat, p2_bodyScale)
 
-zfclassNotPOD _ZFP_P2BodyTransfrom {
-public:
-    static ZFCoreArray<P2BodyTransform> transforms(ZF_IN P2Body *body) {
-        ZFCoreArray<P2BodyTransform> ret;
-        while(body) {
-            P2BodyTransform &item = ret.add();
-            item.p2_position = body->p2_position();
-            item.p2_rotation = body->p2_rotation();
-            item.p2_bodyScale = body->p2_bodyScale();
-            body = body->_ZFP_P2Body_d->ownerBody;
-        }
-        return ret;
-    }
-    static void toLocal(
-            ZF_OUT P2BodyTransform &transformLocal
-            , ZF_IN const P2BodyTransform &transformGlobal
-            , ZF_IN const ZFCoreArray<P2BodyTransform> &transforms
-            ) {
-        P2BodyTransform parentGlobal;
-        _parentsToGlobal(parentGlobal, transforms);
-        _calcInv(transformLocal, transformGlobal, parentGlobal);
-    }
-    static void toGlobal(
-            ZF_OUT P2BodyTransform &transformGlobal
-            , ZF_IN const P2BodyTransform &transformLocal
-            , ZF_IN const ZFCoreArray<P2BodyTransform> &transforms
-            ) {
-        P2BodyTransform parentGlobal;
-        _parentsToGlobal(parentGlobal, transforms);
-        _calc(transformGlobal, transformLocal, parentGlobal);
-    }
-private:
-    static zffloat _scaleFix(ZF_IN zffloat scale) {
-        return scale > 0 ? scale : (zffloat)1;
-    }
-    static void _rotCW(ZF_OUT zffloat &c, ZF_OUT zffloat &s, ZF_IN zffloat deg) {
-        zffloat a = deg * zfm_PI() / 180.0f;
-        c = cos(a);
-        s = sin(a);
-    }
-    static void _applyR(ZF_OUT zffloat &ox, ZF_OUT zffloat &oy, ZF_IN zffloat c, ZF_IN zffloat s, ZF_IN zffloat x, ZF_IN zffloat y) {
-        ox =  c * x + s * y;
-        oy = -s * x + c * y;
-    }
-    static void _applyRInv(ZF_OUT zffloat &ox, ZF_OUT zffloat &oy, ZF_IN zffloat c, ZF_IN zffloat s, ZF_IN zffloat x, ZF_IN zffloat y) {
-        ox = c * x - s * y;
-        oy = s * x + c * y;
-    }
-    static void _calc(ZF_OUT P2BodyTransform &childGlobal, ZF_IN const P2BodyTransform &childLocal, ZF_IN const P2BodyTransform &parentGlobal) {
-        P2BodyTransform P = parentGlobal;
-        P2BodyTransform C = childLocal;
-        zffloat c, s;
-        _rotCW(c, s, P.p2_rotation);
-
-        zffloat px, py;
-        _applyR(px, py, c, s, C.p2_position.x, C.p2_position.y);
-        childGlobal.p2_position.x = P.p2_position.x + _scaleFix(P.p2_bodyScale) * px;
-        childGlobal.p2_position.y = P.p2_position.y + _scaleFix(P.p2_bodyScale) * py;
-
-        childGlobal.p2_rotation = P.p2_rotation + C.p2_rotation;
-        childGlobal.p2_bodyScale = _scaleFix(P.p2_bodyScale) * _scaleFix(C.p2_bodyScale);
-    }
-    static void _calcInv(ZF_OUT P2BodyTransform &childLocal, ZF_IN const P2BodyTransform &childGlobal, ZF_IN const P2BodyTransform &parentGlobal) {
-        P2BodyTransform P = parentGlobal;
-        P2BodyTransform C = childGlobal;
-
-        zffloat invS = 1.0f / _scaleFix(P.p2_bodyScale);
-        zffloat c, s;
-        _rotCW(c, s, P.p2_rotation);
-
-        zffloat ux = (C.p2_position.x - P.p2_position.x) * invS;
-        zffloat uy = (C.p2_position.y - P.p2_position.y) * invS;
-        _applyRInv(childLocal.p2_position.x, childLocal.p2_position.y, c, s, ux, uy);
-
-        childLocal.p2_rotation = C.p2_rotation - P.p2_rotation;
-        childLocal.p2_bodyScale = _scaleFix(C.p2_bodyScale) * invS;
-    }
-    static void _parentsToGlobal(ZF_OUT P2BodyTransform &parentGlobal, ZF_IN const ZFCoreArray<P2BodyTransform> &parents) {
-        P2BodyTransform t;
-        zfmemset(&t, 0, sizeof(P2BodyTransform));
-        t.p2_bodyScale = 1;
-        for(zfindex i = parents.count() - 1; i != zfindexMax(); --i) {
-            _calc(t, parents[i], t);
-        }
-        parentGlobal = t;
-    }
-};
-ZFMETHOD_FUNC_DEFINE_3(void, P2BodyTransformToLocal
-        , ZFMP_OUT(P2BodyTransform &, transformLocal)
-        , ZFMP_IN(const P2BodyTransform &, transformGlobal)
-        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
-        ) {
-    _ZFP_P2BodyTransfrom::toLocal(transformLocal, transformGlobal, transforms);
-}
-ZFMETHOD_FUNC_DEFINE_3(void, P2BodyTransformToGlobal
-        , ZFMP_OUT(P2BodyTransform &, transformGlobal)
-        , ZFMP_IN(const P2BodyTransform &, transformLocal)
-        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
-        ) {
-    _ZFP_P2BodyTransfrom::toGlobal(transformGlobal, transformLocal, transforms);
-}
-
-ZFMETHOD_FUNC_DEFINE_3(ZFUIPoint, P2BodyMassPosFromOriginPos
-        , ZFMP_IN(const ZFUIPoint &, originPos)
-        , ZFMP_IN(const ZFUIPoint &, massCenter)
-        , ZFMP_IN(zffloat, rotation)
-        ) {
-    zffloat rad = rotation * zfm_PI() / 180.0f;
-    zffloat rCos = zfm_cos(rad);
-    zffloat rSin = zfm_sin(rad);
-    return ZFUIPointCreate(
-            originPos.x + massCenter.x * rCos + massCenter.y * rSin
-            , originPos.y - massCenter.x * rSin + massCenter.y * rCos
-            );
-}
-ZFMETHOD_FUNC_DEFINE_3(ZFUIPoint, P2BodyMassPosToOriginPos
-        , ZFMP_IN(const ZFUIPoint &, massPos)
-        , ZFMP_IN(const ZFUIPoint &, massCenter)
-        , ZFMP_IN(zffloat, rotation)
-        ) {
-    zffloat rad = rotation * zfm_PI() / 180.0f;
-    zffloat rCos = zfm_cos(rad);
-    zffloat rSin = zfm_sin(rad);
-    return ZFUIPointCreate(
-            massPos.x - massCenter.x * rCos - massCenter.y * rSin
-            , massPos.y + massCenter.x * rSin - massCenter.y * rCos
-            );
-}
-
 // ============================================================
 ZFOBJECT_REGISTER(P2Body)
 
@@ -2108,10 +1978,7 @@ ZFPROPERTY_ON_UPDATE_DEFINE(P2Body, zfbool, p2_bullet) {
 }
 ZFPROPERTY_ON_UPDATE_DEFINE(P2Body, zfbool, p2_rotationLock) {
     if(B2_IS_NON_NULL(_ZFP_P2Body_d->implBodyId)) {
-        b2MotionLocks impl;
-        zfmemset(&impl, 0, sizeof(b2MotionLocks));
-        impl.angularZ = propertyValue;
-        b2Body_SetMotionLocks(_ZFP_P2Body_d->implBodyId, impl);
+        b2Body_SetFixedRotation(_ZFP_P2Body_d->implBodyId, propertyValue);
     }
 }
 ZFPROPERTY_ON_UPDATE_DEFINE(P2Body, zffloat, p2_gravityScale) {
@@ -2383,12 +2250,43 @@ ZFMETHOD_DEFINE_2(P2Body, void, p2_pos
     }
 }
 
+ZFMETHOD_DEFINE_3(P2Body, void, p2_posTo
+        , ZFMP_IN(zftimet, duration)
+        , ZFMP_IN(const ZFUIPoint &, massPos)
+        , ZFMP_IN_OPT(zffloat, rotation, P2_MAX())
+        ) {
+    if(duration <= 0) {
+        this->p2_pos(massPos, rotation);
+        return;
+    }
+    if(B2_IS_NULL(_ZFP_P2Body_d->implBodyId)) {
+        return;;
+    }
+    if(rotation == P2_MAX()) {
+        rotation = this->p2_rotationCur();
+    }
+    ZFUIPoint massPosTmp = massPos;
+    if(massPos.x == P2_MAX() || massPos.y == P2_MAX()) {
+        ZFUIPoint t = P2BodyMassPosFromOriginPos(this->p2_positionCur(), this->p2_massCenter(), this->p2_rotationCur());
+        if(massPosTmp.x == P2_MAX()) {
+            massPosTmp.x = t.x;
+        }
+        if(massPosTmp.y == P2_MAX()) {
+            massPosTmp.y = t.y;
+        }
+    }
+    b2WorldTransform target;
+    target.p = b2Vec2FromZF(P2BodyMassPosToOriginPos(massPosTmp, this->p2_massCenter(), rotation));
+    target.q = b2RotFromZF(rotation);
+    b2Body_SetTargetTransform(_ZFP_P2Body_d->implBodyId, target, (float)((float)duration / 1000.0f), true);
+}
+
 ZFMETHOD_DEFINE_2(P2Body, void, p2_toLocal
         , ZFMP_OUT(P2BodyTransform &, transformLocal)
         , ZFMP_IN(const P2BodyTransform &, transformGlobal)
         ) {
     if(_ZFP_P2Body_d->ownerBody) {
-        _ZFP_P2BodyTransfrom::toLocal(transformLocal, transformGlobal, _ZFP_P2BodyTransfrom::transforms(this));
+        P2BodyTransformToLocal(transformLocal, transformGlobal, this->p2_transforms());
     }
     else {
         transformLocal = transformGlobal;
@@ -2399,14 +2297,23 @@ ZFMETHOD_DEFINE_2(P2Body, void, p2_toGlobal
         , ZFMP_IN(const P2BodyTransform &, transformLocal)
         ) {
     if(_ZFP_P2Body_d->ownerBody) {
-        _ZFP_P2BodyTransfrom::toGlobal(transformGlobal, transformLocal, _ZFP_P2BodyTransfrom::transforms(this));
+        P2BodyTransformToGlobal(transformGlobal, transformLocal, this->p2_transforms());
     }
     else{
         transformGlobal = transformLocal;
     }
 }
 ZFMETHOD_DEFINE_0(P2Body, ZFCoreArray<P2BodyTransform>, p2_transforms) {
-    return _ZFP_P2BodyTransfrom::transforms(this);
+    ZFCoreArray<P2BodyTransform> ret;
+    P2Body *body = this;
+    while(body) {
+        P2BodyTransform &item = ret.add();
+        item.p2_position = body->p2_position();
+        item.p2_rotation = body->p2_rotation();
+        item.p2_bodyScale = body->p2_bodyScale();
+        body = body->_ZFP_P2Body_d->ownerBody;
+    }
+    return ret;
 }
 
 ZFMETHOD_DEFINE_0(P2Body, zfbool, p2_bodyVisible) {
@@ -3767,7 +3674,7 @@ static void _ZFP_P2BodyImplCreate(ZF_IN P2World *world, ZF_IN P2Body *body) {
     implBodyDef.isEnabled = body->p2_enable();
     implBodyDef.enableSleep = body->p2_sleepEnable();
     implBodyDef.isBullet = body->p2_bullet();
-    implBodyDef.motionLocks.angularZ = body->p2_rotationLock();
+    implBodyDef.fixedRotation = body->p2_rotationLock();
     implBodyDef.gravityScale = body->p2_gravityScale();
     implBodyDef.linearDamping = body->p2_positionDamping();
     implBodyDef.angularDamping = body->p2_rotationDamping();
@@ -4293,6 +4200,125 @@ static void _ZFP_P2WorldImplUpdate(ZF_IN P2World *world) {
     }
 
     ++(world->_ZFP_P2World_d->implFrame);
+}
+
+// ============================================================
+zfclassNotPOD _ZFP_P2BodyTransfrom {
+public:
+    static void toLocal(
+            ZF_OUT P2BodyTransform &transformLocal
+            , ZF_IN const P2BodyTransform &transformGlobal
+            , ZF_IN const ZFCoreArray<P2BodyTransform> &transforms
+            ) {
+        P2BodyTransform parentGlobal;
+        _parentsToGlobal(parentGlobal, transforms);
+        _calcInv(transformLocal, transformGlobal, parentGlobal);
+    }
+    static void toGlobal(
+            ZF_OUT P2BodyTransform &transformGlobal
+            , ZF_IN const P2BodyTransform &transformLocal
+            , ZF_IN const ZFCoreArray<P2BodyTransform> &transforms
+            ) {
+        P2BodyTransform parentGlobal;
+        _parentsToGlobal(parentGlobal, transforms);
+        _calc(transformGlobal, transformLocal, parentGlobal);
+    }
+private:
+    static zffloat _scaleFix(ZF_IN zffloat scale) {
+        return scale > 0 ? scale : (zffloat)1;
+    }
+    static void _rotCW(ZF_OUT zffloat &c, ZF_OUT zffloat &s, ZF_IN zffloat deg) {
+        zffloat a = deg * zfm_PI() / 180.0f;
+        c = cos(a);
+        s = sin(a);
+    }
+    static void _applyR(ZF_OUT zffloat &ox, ZF_OUT zffloat &oy, ZF_IN zffloat c, ZF_IN zffloat s, ZF_IN zffloat x, ZF_IN zffloat y) {
+        ox =  c * x + s * y;
+        oy = -s * x + c * y;
+    }
+    static void _applyRInv(ZF_OUT zffloat &ox, ZF_OUT zffloat &oy, ZF_IN zffloat c, ZF_IN zffloat s, ZF_IN zffloat x, ZF_IN zffloat y) {
+        ox = c * x - s * y;
+        oy = s * x + c * y;
+    }
+    static void _calc(ZF_OUT P2BodyTransform &childGlobal, ZF_IN const P2BodyTransform &childLocal, ZF_IN const P2BodyTransform &parentGlobal) {
+        P2BodyTransform P = parentGlobal;
+        P2BodyTransform C = childLocal;
+        zffloat c, s;
+        _rotCW(c, s, P.p2_rotation);
+
+        zffloat px, py;
+        _applyR(px, py, c, s, C.p2_position.x, C.p2_position.y);
+        childGlobal.p2_position.x = P.p2_position.x + _scaleFix(P.p2_bodyScale) * px;
+        childGlobal.p2_position.y = P.p2_position.y + _scaleFix(P.p2_bodyScale) * py;
+
+        childGlobal.p2_rotation = P.p2_rotation + C.p2_rotation;
+        childGlobal.p2_bodyScale = _scaleFix(P.p2_bodyScale) * _scaleFix(C.p2_bodyScale);
+    }
+    static void _calcInv(ZF_OUT P2BodyTransform &childLocal, ZF_IN const P2BodyTransform &childGlobal, ZF_IN const P2BodyTransform &parentGlobal) {
+        P2BodyTransform P = parentGlobal;
+        P2BodyTransform C = childGlobal;
+
+        zffloat invS = 1.0f / _scaleFix(P.p2_bodyScale);
+        zffloat c, s;
+        _rotCW(c, s, P.p2_rotation);
+
+        zffloat ux = (C.p2_position.x - P.p2_position.x) * invS;
+        zffloat uy = (C.p2_position.y - P.p2_position.y) * invS;
+        _applyRInv(childLocal.p2_position.x, childLocal.p2_position.y, c, s, ux, uy);
+
+        childLocal.p2_rotation = C.p2_rotation - P.p2_rotation;
+        childLocal.p2_bodyScale = _scaleFix(C.p2_bodyScale) * invS;
+    }
+    static void _parentsToGlobal(ZF_OUT P2BodyTransform &parentGlobal, ZF_IN const ZFCoreArray<P2BodyTransform> &parents) {
+        P2BodyTransform t;
+        zfmemset(&t, 0, sizeof(P2BodyTransform));
+        t.p2_bodyScale = 1;
+        for(zfindex i = parents.count() - 1; i != zfindexMax(); --i) {
+            _calc(t, parents[i], t);
+        }
+        parentGlobal = t;
+    }
+};
+ZFMETHOD_FUNC_DEFINE_3(void, P2BodyTransformToLocal
+        , ZFMP_OUT(P2BodyTransform &, transformLocal)
+        , ZFMP_IN(const P2BodyTransform &, transformGlobal)
+        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
+        ) {
+    _ZFP_P2BodyTransfrom::toLocal(transformLocal, transformGlobal, transforms);
+}
+ZFMETHOD_FUNC_DEFINE_3(void, P2BodyTransformToGlobal
+        , ZFMP_OUT(P2BodyTransform &, transformGlobal)
+        , ZFMP_IN(const P2BodyTransform &, transformLocal)
+        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
+        ) {
+    _ZFP_P2BodyTransfrom::toGlobal(transformGlobal, transformLocal, transforms);
+}
+
+ZFMETHOD_FUNC_DEFINE_3(ZFUIPoint, P2BodyMassPosFromOriginPos
+        , ZFMP_IN(const ZFUIPoint &, originPos)
+        , ZFMP_IN(const ZFUIPoint &, massCenter)
+        , ZFMP_IN(zffloat, rotation)
+        ) {
+    zffloat rad = rotation * zfm_PI() / 180.0f;
+    zffloat rCos = zfm_cos(rad);
+    zffloat rSin = zfm_sin(rad);
+    return ZFUIPointCreate(
+            originPos.x + massCenter.x * rCos + massCenter.y * rSin
+            , originPos.y - massCenter.x * rSin + massCenter.y * rCos
+            );
+}
+ZFMETHOD_FUNC_DEFINE_3(ZFUIPoint, P2BodyMassPosToOriginPos
+        , ZFMP_IN(const ZFUIPoint &, massPos)
+        , ZFMP_IN(const ZFUIPoint &, massCenter)
+        , ZFMP_IN(zffloat, rotation)
+        ) {
+    zffloat rad = rotation * zfm_PI() / 180.0f;
+    zffloat rCos = zfm_cos(rad);
+    zffloat rSin = zfm_sin(rad);
+    return ZFUIPointCreate(
+            massPos.x - massCenter.x * rCos - massCenter.y * rSin
+            , massPos.y + massCenter.x * rSin - massCenter.y * rCos
+            );
 }
 
 ZF_NAMESPACE_GLOBAL_END

@@ -25,38 +25,37 @@ void P2MoverForDPad::p2_extAttach(ZF_IN P2Body *owner, ZF_IN_OUT zfbool &listenO
 }
 void P2MoverForDPad::p2_extUpdate(ZF_IN P2Body *owner) {
     zfsuper::p2_extUpdate(owner);
-    zffloat x = 0;
-    zffloat y = 0;
+    ZFUIPoint pos = ZFUIPointZero();
     if(_move.x != 0 || _move.y != 0) {
-        x = _move.x;
-        y = _move.y;
+        pos.x = _move.x;
+        pos.y = _move.y;
     }
     else {
         zfindex padIndex = this->p2_gamePadIndex();
-        x = P2GamePadValue(v_P2GamePadButton::e_LStickX, padIndex);
+        pos.x = P2GamePadValue(v_P2GamePadButton::e_LStickX, padIndex);
         if(P2GamePadPressed(v_P2GamePadButton::e_DPadL, padIndex)) {
             if(!P2GamePadPressed(v_P2GamePadButton::e_DPadR, padIndex)) {
-                x = -1;
+                pos.x = -1;
             }
         }
         else if(P2GamePadPressed(v_P2GamePadButton::e_DPadR, padIndex)) {
-            x = 1;
+            pos.x = 1;
         }
-        y = P2GamePadValue(v_P2GamePadButton::e_LStickY, padIndex);
+        pos.y = P2GamePadValue(v_P2GamePadButton::e_LStickY, padIndex);
         if(P2GamePadPressed(v_P2GamePadButton::e_DPadB, padIndex)) {
             if(!P2GamePadPressed(v_P2GamePadButton::e_DPadT, padIndex)) {
-                y = -1;
+                pos.y = -1;
             }
         }
         else if(P2GamePadPressed(v_P2GamePadButton::e_DPadT, padIndex)) {
-            y = 1;
+            pos.y = 1;
         }
     }
 
     zfint fadeFrame = (zfint)this->p2_fadeFrame();
-    if(x != 0 || y != 0) {
-        _prev.x = x;
-        _prev.y = y;
+    if(pos.x != 0 || pos.y != 0) {
+        _prev.x = pos.x;
+        _prev.y = pos.y;
         if(fadeFrame != 0) {
             if(_fade < 0) {
                 if(_fade > -fadeFrame) {
@@ -74,8 +73,7 @@ void P2MoverForDPad::p2_extUpdate(ZF_IN P2Body *owner) {
         if(_fade < fadeFrame) {
             v = v * _fade / fadeFrame;
         }
-        zffloat t = v / zfm_sqrt(x * x + y * y);
-        this->p2_ownerBody()->p2_positionVelocity(ZFUIPointCreate(x * t, y * t));
+        this->p2_ownerBody()->p2_positionVelocity(ZFUIPointWithLength(pos, v));
     }
     else {
         if(fadeFrame != 0) {
@@ -95,10 +93,9 @@ void P2MoverForDPad::p2_extUpdate(ZF_IN P2Body *owner) {
         }
         if(_fade > -fadeFrame && (_prev.x || _prev.y)) {
             zffloat v = this->p2_velocity() * this->p2_ownerBody()->p2_bodyScaleFixed() * (1 + (zffloat)_fade / fadeFrame);
-            x = _prev.x;
-            y = _prev.y;
-            zffloat t = v / zfm_sqrt(x * x + y * y);
-            this->p2_ownerBody()->p2_positionVelocity(ZFUIPointCreate(x * t, y * t));
+            pos.x = _prev.x;
+            pos.y = _prev.y;
+            this->p2_ownerBody()->p2_positionVelocity(ZFUIPointWithLength(pos, v));
         }
         else {
             _fade = 0;

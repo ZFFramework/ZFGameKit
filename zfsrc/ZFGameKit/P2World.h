@@ -625,32 +625,7 @@ ZFTYPEID_REG(ZFLIB_ZFGameKit, P2BodyTransform, P2BodyTransform)
 ZFOUTPUT_TYPE(P2BodyTransform, {P2BodyTransformToStringT(s, v);})
 ZFCORE_POD_DECLARE(P2BodyTransform)
 
-/** @brief convert transform from global to local, transforms ordered from specified body to root */
-ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, void, P2BodyTransformToLocal
-        , ZFMP_OUT(P2BodyTransform &, transformLocal)
-        , ZFMP_IN(const P2BodyTransform &, transformGlobal)
-        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
-        )
-/** @brief convert transform from local to global, transforms ordered from specified body to root */
-ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, void, P2BodyTransformToGlobal
-        , ZFMP_OUT(P2BodyTransform &, transformGlobal)
-        , ZFMP_IN(const P2BodyTransform &, transformLocal)
-        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
-        )
-
-/** @brief convert body's origin's position to body's mass center's position */
-ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, ZFUIPoint, P2BodyMassPosFromOriginPos
-        , ZFMP_IN(const ZFUIPoint &, originPos)
-        , ZFMP_IN(const ZFUIPoint &, massCenter)
-        , ZFMP_IN(zffloat, rotation)
-        )
-/** @brief convert body's mass center's position to body's origin's position */
-ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, ZFUIPoint, P2BodyMassPosToOriginPos
-        , ZFMP_IN(const ZFUIPoint &, massPos)
-        , ZFMP_IN(const ZFUIPoint &, massCenter)
-        , ZFMP_IN(zffloat, rotation)
-        )
-
+// ============================================================
 zfclassFwd _ZFP_P2BodyPrivate;
 /** @brief see #P2World */
 zfclass ZFLIB_ZFGameKit P2Body : zfextend ZFStyle {
@@ -878,6 +853,21 @@ public:
      * -  when rotation is #P2_MAX, update mass center but keep current rotation
      */
     ZFMETHOD_DECLARE_2(void, p2_pos
+            , ZFMP_IN(const ZFUIPoint &, massPos)
+            , ZFMP_IN_OPT(zffloat, rotation, P2_MAX())
+            )
+
+    /**
+     * @brief util to update body's velocity so that it would reach desired transform within specified duration
+     *
+     * note: only available after body impl attached to world\n
+     * note this method would only update current velocity,
+     * it may or may not finally reach to desired transform,
+     * also the velocity won't automatically reset to 0
+     * after reached desired transform
+     */
+    ZFMETHOD_DECLARE_3(void, p2_posTo
+            , ZFMP_IN(zftimet, duration)
             , ZFMP_IN(const ZFUIPoint &, massPos)
             , ZFMP_IN_OPT(zffloat, rotation, P2_MAX())
             )
@@ -1589,6 +1579,33 @@ protected:
 public:
     _ZFP_P2WorldPrivate *_ZFP_P2World_d;
 };
+
+// ============================================================
+/** @brief convert transform from global to local, transforms ordered from specified body to root */
+ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, void, P2BodyTransformToLocal
+        , ZFMP_OUT(P2BodyTransform &, transformLocal)
+        , ZFMP_IN(const P2BodyTransform &, transformGlobal)
+        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
+        )
+/** @brief convert transform from local to global, transforms ordered from specified body to root */
+ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, void, P2BodyTransformToGlobal
+        , ZFMP_OUT(P2BodyTransform &, transformGlobal)
+        , ZFMP_IN(const P2BodyTransform &, transformLocal)
+        , ZFMP_IN(const ZFCoreArray<P2BodyTransform> &, transforms)
+        )
+
+/** @brief convert body's origin's position to body's mass center's position */
+ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, ZFUIPoint, P2BodyMassPosFromOriginPos
+        , ZFMP_IN(const ZFUIPoint &, originPos)
+        , ZFMP_IN(const ZFUIPoint &, massCenter)
+        , ZFMP_IN(zffloat, rotation)
+        )
+/** @brief convert body's mass center's position to body's origin's position */
+ZFMETHOD_FUNC_DECLARE_3(ZFLIB_ZFGameKit, ZFUIPoint, P2BodyMassPosToOriginPos
+        , ZFMP_IN(const ZFUIPoint &, massPos)
+        , ZFMP_IN(const ZFUIPoint &, massCenter)
+        , ZFMP_IN(zffloat, rotation)
+        )
 
 ZF_NAMESPACE_GLOBAL_END
 #endif // #ifndef _ZFI_P2World_h_
