@@ -5,7 +5,9 @@
 ZF_NAMESPACE_GLOBAL_BEGIN
 
 ZFMETHOD_FUNC_USER_REGISTER_FOR_FUNC_0(zffloat, P2_MAX)
+ZFMETHOD_FUNC_USER_REGISTER_FOR_FUNC_0(zffloat, P2_MIN)
 
+ZFEXPORT_VAR_READONLY_DEFINE(ZFUIPoint, P2PointMax, ZFUIPointCreate(P2_MAX(), P2_MAX()))
 ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryMaskAll, P2CategoryMaskAll())
 ZFEXPORT_VAR_READONLY_DEFINE(zfflags, P2CategoryDefault, P2CategoryDefault())
 
@@ -2262,8 +2264,24 @@ ZFMETHOD_DEFINE_3(P2Body, void, p2_posTo
     if(B2_IS_NULL(_ZFP_P2Body_d->implBodyId)) {
         return;;
     }
+    b2Vec2 implPosVelocity;
+    float implRotVelocity;
+
+    if(massPos.x == P2_MAX() && massPos.y == P2_MAX()) {
+        if(rotation == P2_MAX()) {
+            return;
+        }
+        implPosVelocity = b2Body_GetLinearVelocity(_ZFP_P2Body_d->implBodyId);
+    }
+    else {
+        implPosVelocity.x = P2_MAX();
+    }
     if(rotation == P2_MAX()) {
         rotation = this->p2_rotationCur();
+        implRotVelocity = b2Body_GetAngularVelocity(_ZFP_P2Body_d->implBodyId);
+    }
+    else {
+        implRotVelocity = P2_MAX();
     }
     ZFUIPoint massPosTmp = massPos;
     if(massPos.x == P2_MAX() || massPos.y == P2_MAX()) {
@@ -2279,6 +2297,13 @@ ZFMETHOD_DEFINE_3(P2Body, void, p2_posTo
     target.p = b2Vec2FromZF(P2BodyMassPosToOriginPos(massPosTmp, this->p2_massCenter(), rotation));
     target.q = b2RotFromZF(rotation);
     b2Body_SetTargetTransform(_ZFP_P2Body_d->implBodyId, target, (float)((float)duration / 1000.0f), true);
+
+    if(implPosVelocity.x != P2_MAX()) {
+        b2Body_SetLinearVelocity(_ZFP_P2Body_d->implBodyId, implPosVelocity);
+    }
+    if(implRotVelocity != P2_MAX()) {
+        b2Body_SetAngularVelocity(_ZFP_P2Body_d->implBodyId, implRotVelocity);
+    }
 }
 
 ZFMETHOD_DEFINE_2(P2Body, void, p2_toLocal
@@ -2731,7 +2756,7 @@ ZFMETHOD_DEFINE_0(P2Body, void, p2_extRemoveAll) {
         l->removeAll();
     }
 }
-ZFMETHOD_DEFINE_1(P2Body, zfindex, p2_extCheck
+ZFMETHOD_DEFINE_1(P2Body, zfindex, p2_extFind
         , ZFMP_IN(const ZFClass *, extCls)
         ) {
     if(extCls && extCls->classIsTypeOf(P2Ext::ClassData())) {
@@ -2745,6 +2770,19 @@ ZFMETHOD_DEFINE_1(P2Body, zfindex, p2_extCheck
     }
     return zfindexMax();
 }
+ZFMETHOD_DEFINE_1(P2Body, P2Ext *, p2_extCheck
+        , ZFMP_IN(const ZFClass *, extCls)
+        ) {
+    ZFCoreAssert(extCls && extCls->classIsTypeOf(P2Ext::ClassData()));
+    ZFArray *l = this->p2_extList();
+    for(zfindex i = 0; i < l->count(); ++i) {
+        P2Ext *v = l->get(i);
+        if(v && v->classData() == extCls) {
+            return v;
+        }
+    }
+    return zfnull;
+}
 ZFMETHOD_DEFINE_1(P2Body, P2Ext *, p2_extAccess
         , ZFMP_IN(const ZFClass *, extCls)
         ) {
@@ -2752,7 +2790,7 @@ ZFMETHOD_DEFINE_1(P2Body, P2Ext *, p2_extAccess
     ZFArray *l = this->p2_extList();
     for(zfindex i = 0; i < l->count(); ++i) {
         P2Ext *v = l->get(i);
-        if(v && v->classData()->classIsTypeOf(extCls)) {
+        if(v && v->classData() == extCls) {
             return v;
         }
     }

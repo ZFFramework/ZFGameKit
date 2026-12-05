@@ -1,105 +1,67 @@
 #include "P2MoverForDPad.h"
 #include "P2GamePad.h"
+#include "P2MoverForPosition.h"
 
 ZF_NAMESPACE_GLOBAL_BEGIN
 
 ZFOBJECT_REGISTER(P2MoverForDPad)
 
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForDPad, zffloat, p2_velocity) {
-    if(propertyValue <= 0) {
-        propertyValue = 5;
-    }
-}
-
-ZFMETHOD_DEFINE_1(P2MoverForDPad, void, p2_move
-        , ZFMP_IN(const ZFUIPoint &, v)
-        ) {
-    _move = v;
-}
-ZFMETHOD_DEFINE_0(P2MoverForDPad, const ZFUIPoint &, p2_move) {
-    return _move;
-}
 void P2MoverForDPad::p2_extAttach(ZF_IN P2Body *owner, ZF_IN_OUT zfbool &listenOnUpdate) {
     zfsuper::p2_extAttach(owner, listenOnUpdate);
     listenOnUpdate = zftrue;
+    _moving = zffalse;
+}
+void P2MoverForDPad::p2_extDetach(ZF_IN P2Body *owner) {
+    if(_moving) {
+        _moving = zffalse;
+        P2MoverForPosition *mover = owner->p2_extCheck<P2MoverForPosition>();
+        if(owner) {
+            mover->p2_moveByVelocity(ZFUIPointZero());
+        }
+    }
+    zfsuper::p2_extDetach(owner);
 }
 void P2MoverForDPad::p2_extUpdate(ZF_IN P2Body *owner) {
     zfsuper::p2_extUpdate(owner);
-    ZFUIPoint pos = ZFUIPointZero();
-    if(_move.x != 0 || _move.y != 0) {
-        pos.x = _move.x;
-        pos.y = _move.y;
-    }
-    else {
+    ZFUIPoint vec = ZFUIPointZero();
+    {
         zfindex padIndex = this->p2_gamePadIndex();
-        pos.x = P2GamePadValue(v_P2GamePadButton::e_LStickX, padIndex);
+        vec.x = P2GamePadValue(v_P2GamePadButton::e_LStickX, padIndex);
         if(P2GamePadPressed(v_P2GamePadButton::e_DPadL, padIndex)) {
             if(!P2GamePadPressed(v_P2GamePadButton::e_DPadR, padIndex)) {
-                pos.x = -1;
+                vec.x = -1;
             }
         }
         else if(P2GamePadPressed(v_P2GamePadButton::e_DPadR, padIndex)) {
-            pos.x = 1;
+            vec.x = 1;
         }
-        pos.y = P2GamePadValue(v_P2GamePadButton::e_LStickY, padIndex);
+        vec.y = P2GamePadValue(v_P2GamePadButton::e_LStickY, padIndex);
         if(P2GamePadPressed(v_P2GamePadButton::e_DPadB, padIndex)) {
             if(!P2GamePadPressed(v_P2GamePadButton::e_DPadT, padIndex)) {
-                pos.y = -1;
+                vec.y = -1;
             }
         }
         else if(P2GamePadPressed(v_P2GamePadButton::e_DPadT, padIndex)) {
-            pos.y = 1;
+            vec.y = 1;
+        }
+        if(vec != ZFUIPointZero()) {
+            vec = ZFUIPointWithLength(vec, this->p2_velocity() > 0 ? this->p2_velocity() : (zffloat)1);
         }
     }
 
-    zfint fadeFrame = (zfint)this->p2_fadeFrame();
-    if(pos.x != 0 || pos.y != 0) {
-        _prev.x = pos.x;
-        _prev.y = pos.y;
-        if(fadeFrame != 0) {
-            if(_fade < 0) {
-                if(_fade > -fadeFrame) {
-                    _fade = fadeFrame + _fade;
-                }
-                else {
-                    _fade = 1;
-                }
-            }
-            else if(_fade < fadeFrame) {
-                ++_fade;
-            }
+    if(vec != ZFUIPointZero()) {
+        P2MoverForPosition *mover = owner->p2_extAccess<P2MoverForPosition>();
+        if(!_moving) {
+            _moving = zftrue;
+            mover->p2_easeInFrame(this->p2_easeInFrame());
+            mover->p2_easeOutFrame(this->p2_easeOutFrame());
         }
-        zffloat v = this->p2_velocity() * this->p2_ownerBody()->p2_bodyScaleFixed();
-        if(_fade < fadeFrame) {
-            v = v * _fade / fadeFrame;
-        }
-        this->p2_ownerBody()->p2_positionVelocity(ZFUIPointWithLength(pos, v));
+        mover->p2_moveByVelocity(vec);
     }
     else {
-        if(fadeFrame != 0) {
-            if(_fade < 0) {
-                if(_fade > -fadeFrame) {
-                    --_fade;
-                }
-            }
-            else {
-                if(_fade < fadeFrame) {
-                    _fade = _fade - fadeFrame;
-                }
-                else {
-                    _fade = -1;
-                }
-            }
-        }
-        if(_fade > -fadeFrame && (_prev.x || _prev.y)) {
-            zffloat v = this->p2_velocity() * this->p2_ownerBody()->p2_bodyScaleFixed() * (1 + (zffloat)_fade / fadeFrame);
-            pos.x = _prev.x;
-            pos.y = _prev.y;
-            this->p2_ownerBody()->p2_positionVelocity(ZFUIPointWithLength(pos, v));
-        }
-        else {
-            _fade = 0;
-            this->p2_ownerBody()->p2_positionVelocity(ZFUIPointZero());
+        if(_moving) {
+            _moving = zffalse;
+            owner->p2_extAccess<P2MoverForPosition>()->p2_moveByVelocity(ZFUIPointZero());
         }
     }
 }

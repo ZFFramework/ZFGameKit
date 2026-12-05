@@ -14,8 +14,16 @@ zfclassFwd P2World;
 
 /** @brief a dummy value indicates largest value in physics world */
 inline zffloat P2_MAX(void) {
-    return 999999;
+    return 9999999;
 }
+
+/** @brief minimal value shows it can be ignored as 0 */
+inline zffloat P2_MIN(void) {
+    return 0.005f;
+}
+
+/** @brief ZFUIPointCreate(P2_MAX(), P2_MAX()) to indicates invalid value, typically for velocity */
+ZFEXPORT_VAR_READONLY_DECLARE(ZFLIB_ZFGameKit, ZFUIPoint, P2PointMax)
 
 /** @brief see #P2World */
 #define P2CategoryMaskAll() ((zfflags)-1)
@@ -1114,13 +1122,27 @@ public:
     /** @brief see #p2_ext */
     ZFMETHOD_DECLARE_0(void, p2_extRemoveAll)
     /** @brief see #p2_ext */
-    ZFMETHOD_DECLARE_1(zfindex, p2_extCheck
+    ZFMETHOD_DECLARE_1(zfindex, p2_extFind
             , ZFMP_IN(const ZFClass *, extCls)
             )
+    /** @brief see #p2_ext */
+    ZFMETHOD_DECLARE_1(P2Ext *, p2_extCheck
+            , ZFMP_IN(const ZFClass *, extCls)
+            )
+    /** @brief see #p2_ext */
+    template<typename T_P2Ext>
+    T_P2Ext *p2_extCheck(void) {
+        return zfcast(T_P2Ext *, this->p2_extCheck(T_P2Ext::ClassData()));
+    }
     /** @brief see #p2_ext */
     ZFMETHOD_DECLARE_1(P2Ext *, p2_extAccess
             , ZFMP_IN(const ZFClass *, extCls)
             )
+    /** @brief see #p2_ext */
+    template<typename T_P2Ext>
+    T_P2Ext *p2_extAccess(void) {
+        return zfcast(T_P2Ext *, this->p2_extAccess(T_P2Ext::ClassData()));
+    }
 
 public:
     /** @brief see #P2World, whether impl has attached to world */
@@ -1436,7 +1458,7 @@ public:
     ZFMETHOD_DECLARE_0(zfbool, p2_started)
     /** @brief see #P2World */
     ZFMETHOD_DECLARE_0(void, p2_manualUpdate)
-    /** @brief how much frames since #p2_start */
+    /** @brief how much frames passed since #p2_frameReset */
     ZFMETHOD_DECLARE_0(zfindex, p2_frame)
     /** @brief reset #p2_frame to 0 */
     ZFMETHOD_DECLARE_0(void, p2_frameReset)

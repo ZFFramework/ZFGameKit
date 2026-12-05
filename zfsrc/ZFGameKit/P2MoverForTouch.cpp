@@ -1,53 +1,14 @@
 #include "P2MoverForTouch.h"
+#include "P2MoverForPosition.h"
+#include "P2WorldUIExt.h"
 
 ZF_NAMESPACE_GLOBAL_BEGIN
 
 ZFOBJECT_REGISTER(P2MoverForTouch)
 
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_motorForce) {
-    if(_ctrl) {
-        _ctrl->p2_motorForce(propertyValue);
-    }
-}
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_motorTorque) {
-    if(_ctrl) {
-        _ctrl->p2_motorTorque(propertyValue);
-    }
-}
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_distanceHertz) {
-    if(_ctrl) {
-        _ctrl->p2_distanceHertz(propertyValue);
-    }
-}
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_distanceDamping) {
-    if(_ctrl) {
-        _ctrl->p2_distanceDamping(propertyValue);
-    }
-}
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_angularHertz) {
-    if(_ctrl) {
-        _ctrl->p2_angularHertz(propertyValue);
-    }
-}
-ZFPROPERTY_ON_UPDATE_DEFINE(P2MoverForTouch, zffloat, p2_angularDamping) {
-    if(_ctrl) {
-        _ctrl->p2_angularDamping(propertyValue);
-    }
-}
-
-ZFMETHOD_DEFINE_1(P2MoverForTouch, void, p2_move
-        , ZFMP_IN(const ZFUIPoint &, v)
-        ) {
-    _move = v;
-}
-ZFMETHOD_DEFINE_0(P2MoverForTouch, const ZFUIPoint &, p2_move) {
-    return _move;
-}
-
 void P2MoverForTouch::p2_extAttach(ZF_IN P2Body *owner, ZF_IN_OUT zfbool &listenOnUpdate) {
     zfsuper::p2_extAttach(owner, listenOnUpdate);
-    P2World *world = owner->p2_ownerWorld();
-    ZFCoreAssert(world);
+    listenOnUpdate = zftrue;
 
     zfself *ownerExt = this;
     ZFLISTENER_1(onTouch
@@ -55,95 +16,48 @@ void P2MoverForTouch::p2_extAttach(ZF_IN P2Body *owner, ZF_IN_OUT zfbool &listen
             ) {
     } {
         zfself *t = ownerExt;
-        P2World *world = t->p2_ownerWorld();
         ZFUIMouseEvent *event = zfargs.param0();
         switch(event->mouseAction) {
             case v_ZFUIMouseAction::e_Down:
             case v_ZFUIMouseAction::e_Move: {
-                event->eventResolved(zftrue);
-                t->_targetType = t->p2_ownerBody()->p2_type();
-                if(t->_targetType != v_P2BodyType::e_Dynamic) {
-                    t->p2_ownerBody()->p2_type(v_P2BodyType::e_Dynamic);
-                }
-                t->p2_ownerBody()->p2_sleeping(zffalse);
-                if(t->_helper == zfnull) {
-                    t->_helper = zfobj<ZFUIView>();
-                    t->_helper->p2_privateMark();
-                    world->p2_body(t->_helper);
-                    t->_helper->p2_type(v_P2BodyType::e_Kinematic);
-                }
-                if(t->_ctrl == zfnull) {
-                    t->_ctrl = zfobj<P2JointMotor>();
-                    t->_ctrl->p2_privateMark();
-                    world->p2_joint(t->_ctrl);
-                    t->_ctrl->p2_body0(t->_helper);
-                    t->_ctrl->p2_body1(t->p2_ownerBody());
-                    t->_ctrl->p2_motorForce(t->p2_motorForce());
-                    t->_ctrl->p2_motorTorque(t->p2_motorTorque());
-                    t->_ctrl->p2_distanceHertz(t->p2_distanceHertz());
-                    t->_ctrl->p2_distanceDamping(t->p2_distanceDamping());
-                    t->_ctrl->p2_angularHertz(t->p2_angularHertz());
-                    t->_ctrl->p2_angularDamping(t->p2_angularDamping());
-                }
+                P2World *world = t->p2_ownerWorld();
+                P2MoverForPosition *mover = t->p2_ownerBody()->p2_extAccess<P2MoverForPosition>();
                 if(event->mouseAction == v_ZFUIMouseAction::e_Down) {
-                    t->_downTargetPos = t->p2_ownerBody()->p2_positionCur();
-                    t->_downTouchPos = event->mousePoint;
+                    t->_targetDownPos = t->p2_ownerBody()->p2_massPositionCur();
+                    t->_touchDownPos = event->mousePoint;
+                    mover->p2_easeInFrame(t->p2_easeInFrame());
+                    mover->p2_easeOutFrame(t->p2_easeOutFrame());
                 }
                 ZFUIPoint target;
-                const ZFUIPoint &offset = t->p2_offset();
-                if(t->_move.x != P2_MAX() && t->_move.y != P2_MAX()) {
-                    target.x = t->_move.x + offset.x;
-                    target.y = t->_move.y + offset.y;
-                }
-                else if(t->p2_relativeMode()) {
-                    target.x = t->_downTargetPos.x + (event->mousePoint.x - t->_downTouchPos.x) / world->p2_UIScale() + offset.x;
-                    target.y = t->_downTargetPos.y - (event->mousePoint.y - t->_downTouchPos.y) / world->p2_UIScale() + offset.y;
+                if(t->p2_relativeMode()) {
+                    target.x = t->_targetDownPos.x + (event->mousePoint.x - t->_touchDownPos.x) / world->p2_UIScale();
+                    target.y = t->_targetDownPos.y - (event->mousePoint.y - t->_touchDownPos.y) / world->p2_UIScale();
                 }
                 else {
-                    target.x = event->mousePoint.x / world->p2_UIScale() - world->p2_UIOffset().x + offset.x;
-                    target.y = (zfcast(ZFUIView *, world)->height() - event->mousePoint.y) / world->p2_UIScale() - world->p2_UIOffset().y + offset.y;
+                    P2UIPointToWorldT(target, world, event->mousePoint);
+                    target = ZFUIPointInc(target, t->p2_offset());
                 }
-                t->_helper->p2_position(target);
+                mover->p2_moveByTarget(target, t->p2_velocity());
                 break;
             }
             case v_ZFUIMouseAction::e_Up:
-            case v_ZFUIMouseAction::e_Cancel: {
-                event->eventResolved(zftrue);
-                if(t->_ctrl) {
-                    t->_ctrl->p2_removeFromParent();
-                    t->_ctrl = zfnull;
-                }
-                if(t->_helper) {
-                    t->_helper->p2_removeFromParent();
-                    t->_helper = zfnull;
-                }
-                if(t->_targetType != v_P2BodyType::e_Dynamic) {
-                    t->p2_ownerBody()->p2_type(t->_targetType);
-                }
+            case v_ZFUIMouseAction::e_Cancel:
                 break;
-            }
             default:
                 break;
         }
     } ZFLISTENER_END()
     _onTouch = onTouch;
-    world->observerAdd(ZFUIView::E_ViewOnMouseEvent(), _onTouch);
+    this->p2_ownerWorld()->observerAdd(ZFUIView::E_ViewOnMouseEvent(), _onTouch);
 }
 void P2MoverForTouch::p2_extDetach(ZF_IN P2Body *owner) {
     if(_onTouch) {
         owner->p2_ownerWorld()->observerRemove(ZFUIView::E_ViewOnMouseEvent(), _onTouch);
         _onTouch = zfnull;
     }
-    if(_ctrl) {
-        _ctrl->p2_removeFromParent();
-        _ctrl = zfnull;
-    }
-    if(_helper) {
-        _helper->p2_removeFromParent();
-        _helper = zfnull;
-    }
-    if(_targetType != v_P2BodyType::e_Dynamic) {
-        owner->p2_type(_targetType);
+    P2MoverForPosition *mover = owner->p2_extCheck<P2MoverForPosition>();
+    if(mover) {
+        mover->p2_moveByTarget(P2PointMax());
     }
     zfsuper::p2_extDetach(owner);
 }
