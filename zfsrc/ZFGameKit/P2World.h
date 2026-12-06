@@ -38,8 +38,8 @@ ZFEXPORT_VAR_READONLY_DECLARE(ZFLIB_ZFGameKit, zfflags, P2CategoryDefault)
 // ============================================================
 zfclassFwd _ZFP_P2ShapePrivate;
 /** @brief see #P2World */
-zfabstract ZFLIB_ZFGameKit P2Shape : zfextend ZFStyle {
-    ZFOBJECT_DECLARE_ABSTRACT(P2Shape, ZFStyle)
+zfabstract ZFLIB_ZFGameKit P2Shape : zfextend ZFStyleable {
+    ZFOBJECT_DECLARE_ABSTRACT(P2Shape, ZFStyleable)
 
 public:
     /** @brief see #P2World */
@@ -235,8 +235,8 @@ ZFEXPORT_VAR_DECLARE(ZFLIB_ZFGameKit, zffloat, P2JointDampingDefault)
 // ============================================================
 zfclassFwd _ZFP_P2JointPrivate;
 /** @brief see #P2World */
-zfabstract ZFLIB_ZFGameKit P2Joint : zfextend ZFStyle {
-    ZFOBJECT_DECLARE_ABSTRACT(P2Joint, ZFStyle)
+zfabstract ZFLIB_ZFGameKit P2Joint : zfextend ZFStyleable {
+    ZFOBJECT_DECLARE_ABSTRACT(P2Joint, ZFStyleable)
 
 public:
     /** @brief see #P2World */
@@ -548,8 +548,8 @@ protected:
 // ============================================================
 zfclassFwd _ZFP_P2ExtPrivate;
 /** @brief see #P2Body::p2_ext */
-zfclass ZFLIB_ZFGameKit P2Ext : zfextend ZFStyle {
-    ZFOBJECT_DECLARE_WITH_CUSTOM_CTOR(P2Ext, ZFStyle)
+zfclass ZFLIB_ZFGameKit P2Ext : zfextend ZFStyleable {
+    ZFOBJECT_DECLARE_WITH_CUSTOM_CTOR(P2Ext, ZFStyleable)
 
 public:
     /**
@@ -636,8 +636,8 @@ ZFCORE_POD_DECLARE(P2BodyTransform)
 // ============================================================
 zfclassFwd _ZFP_P2BodyPrivate;
 /** @brief see #P2World */
-zfclass ZFLIB_ZFGameKit P2Body : zfextend ZFStyle {
-    ZFOBJECT_DECLARE(P2Body, ZFStyle)
+zfclass ZFLIB_ZFGameKit P2Body : zfextend ZFStyleable {
+    ZFOBJECT_DECLARE(P2Body, ZFStyleable)
 
 public:
     /**
@@ -1319,8 +1319,8 @@ zfclassFwd _ZFP_P2WorldPrivate;
  *   you should always use methods declared in #P2World (all method name starts with `p2_`)
  *   to manage children/body/shapes
  */
-zfclass ZFLIB_ZFGameKit P2World : zfextend ZFStyle {
-    ZFOBJECT_DECLARE(P2World, ZFStyle)
+zfclass ZFLIB_ZFGameKit P2World : zfextend ZFStyleable {
+    ZFOBJECT_DECLARE(P2World, ZFStyleable)
 
 public:
     /**

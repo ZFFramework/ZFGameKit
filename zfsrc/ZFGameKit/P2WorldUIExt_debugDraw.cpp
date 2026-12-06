@@ -118,7 +118,7 @@ public:
         {
             ZFArray *shapeList = body->p2_shapeList();
             while(v->shapeDebugList.count() > shapeList->count()) {
-                v->shapeDebugList.removeLastAndGet()->removeFromParent();
+                ZFCoreArrayRemoveLastAndGet(v->shapeDebugList)->removeFromParent();
             }
             while(v->shapeDebugList.count() < shapeList->count()) {
                 zfobj<_ZFP_I_P2DebugDrawShape> sv;
