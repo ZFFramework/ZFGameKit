@@ -46,7 +46,7 @@ public:
                 list.add(padIndex);
             }
             else {
-                ZFCoreArrayRemoveElement(list, padIndex);
+                list.removeElement(padIndex);
                 pad.valueMapRemoveAll();
             }
             ZFGlobalObserver().observerNotify(ZFGlobalEvent::E_P2GamePadChange());

@@ -167,7 +167,7 @@ ZFMETHOD_DEFINE_5(P2TileView, void, tileSet
             d->tile(x, y) = on;
             zfindex index = x + y * this->tileWidth();
             if(on) {
-                ZFCoreArrayRemoveElement(this->tileHoles(), index);
+                this->tileHoles().removeElement(index);
             }
             else {
                 if(!this->tileHoles().isContain(index)) {
