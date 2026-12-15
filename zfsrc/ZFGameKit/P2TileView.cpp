@@ -80,7 +80,7 @@ public:
     }
     ~_ZFP_P2TileViewPrivate(void) {
         if(this->cache) {
-            zffree(this->cache);
+            zfpoolFree(this->cache);
         }
     }
 public:
@@ -261,7 +261,7 @@ void _ZFP_P2TileViewPrivate::dataUpdate(
     this->cacheWidth = owner->tileWidth();
     this->cacheHeight = owner->tileHeight();
     zfindex count = this->cacheWidth * this->cacheHeight;
-    this->cache = (zfbool *)zfrealloc(this->cache, sizeof(zfbool) * count);
+    this->cache = (zfbool *)zfpoolRealloc(this->cache, sizeof(zfbool) * count);
     zfmemset(this->cache, 1, sizeof(zfbool) * count);
     for(zfindex i = owner->tileHoles().count() - 1; i != zfindexMax(); --i) {
         zfindex index = owner->tileHoles()[i];
@@ -337,7 +337,7 @@ void _ZFP_P2TileViewPrivate::dataUpdate(
         }
     }
     if(x0 > x1 || y0 > y1) {
-        zffree(this->cache);
+        zfpoolFree(this->cache);
         this->cacheWidth = 0;
         this->cacheHeight = 0;
         owner->tileWidth(0);
@@ -354,7 +354,7 @@ void _ZFP_P2TileViewPrivate::dataUpdate(
     zfuint tmpWidth = x1 + 1 - x0;
     zfuint tmpHeight = y1 + 1 - y0;
     zfindex tmpCount = tmpWidth * tmpHeight;
-    zfbool *tmp = (zfbool *)zfmalloc(sizeof(zfbool) * tmpCount);
+    zfbool *tmp = (zfbool *)zfpoolMalloc(sizeof(zfbool) * tmpCount);
     ZFCoreArray<zfindex> tmpTileHoles;
     for(zfint iy = y0; iy <= y1; ++iy) {
         for(zfint ix = x0; ix <= x1; ++ix) {
@@ -365,7 +365,7 @@ void _ZFP_P2TileViewPrivate::dataUpdate(
             }
         }
     }
-    zffree(this->cache);
+    zfpoolFree(this->cache);
     this->cache = tmp;
     this->cacheWidth = tmpWidth;
     this->cacheHeight = tmpHeight;
@@ -404,7 +404,7 @@ void _ZFP_P2TileViewPrivate::dataExpand(
     else if(y >= (zfint)this->cacheHeight) {
         tmpHeight = y + 1;
     }
-    zfbool *tmp = (zfbool *)zfmalloc(sizeof(zfbool) * tmpWidth * tmpHeight);
+    zfbool *tmp = (zfbool *)zfpoolMalloc(sizeof(zfbool) * tmpWidth * tmpHeight);
     zfmemset(tmp, 0, sizeof(zfbool) * tmpWidth * tmpHeight);
     if(this->cache) {
         for(zfuint iy = 0; iy < tmpHeight; ++iy) {
@@ -434,7 +434,7 @@ void _ZFP_P2TileViewPrivate::dataExpand(
     this->cacheWidth = tmpWidth;
     this->cacheHeight = tmpHeight;
     if(cacheTmp) {
-        zffree(cacheTmp);
+        zfpoolFree(cacheTmp);
     }
     owner->tileWidth(tmpWidth);
     owner->tileHeight(tmpHeight);
